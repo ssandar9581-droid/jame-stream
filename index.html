@@ -18,11 +18,11 @@
   </header>
 
   <main class="max-w-md mx-auto px-4 py-4 space-y-4">
+    <div id="errBox" class="hidden p-3 rounded-xl bg-rose-950/80 border border-rose-500/40 text-xs text-rose-200"></div>
     <div id="genreBar" class="flex flex-wrap gap-2"></div>
     <div id="seriesGrid" class="grid grid-cols-2 gap-3.5"></div>
   </main>
 
-  <!-- Add / Edit Series Modal -->
   <div id="formModal" class="fixed inset-0 z-30 hidden bg-black/80 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-[#15151d] border border-white/10 rounded-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-4 space-y-3">
       <div class="flex items-center justify-between">
@@ -36,41 +36,37 @@
 
         <div>
           <label class="block text-xs text-gray-300 mb-1">ဇာတ်လမ်းနာမည် *</label>
-          <input id="titleInput" type="text" required placeholder="ဥပမာ - လင်းရွှမ်း" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm focus:outline-none focus:border-rose-500" />
+          <input id="titleInput" type="text" required class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm" />
         </div>
 
         <div>
           <label class="block text-xs text-gray-300 mb-1">အမျိုးအစား (Genre)</label>
-          <input id="genreInput" type="text" placeholder="ဥပမာ - Drama, Donghua" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm focus:outline-none focus:border-rose-500" />
+          <input id="genreInput" type="text" value="Drama" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm" />
         </div>
 
         <div>
           <label class="block text-xs text-gray-300 mb-1">9:16 Poster ပုံ</label>
-          <input id="posterInput" type="file" accept="image/*" class="w-full text-xs text-gray-300 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-white/10 file:text-white hover:file:bg-white/20" />
-          <p id="posterStatus" class="text-[11px] text-gray-400 mt-1">540x960 အရွယ်အစားဖြင့် အလိုအလျောက် compress လုပ်ပေးပါမည်။</p>
+          <input id="posterInput" type="file" accept="image/*" class="w-full text-xs text-gray-300" />
         </div>
 
         <div>
           <label class="block text-xs text-gray-300 mb-1">အကျဉ်းချုပ်</label>
-          <textarea id="descInput" rows="2" placeholder="ဇာတ်လမ်းအကျဉ်း..." class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm focus:outline-none focus:border-rose-500"></textarea>
+          <textarea id="descInput" rows="2" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm"></textarea>
         </div>
 
         <div class="space-y-2 pt-1">
           <div class="flex items-center justify-between">
             <label class="text-xs font-semibold text-gray-200">EP စာရင်းနှင့် Link များ</label>
-            <button type="button" onclick="addEpisodeRow()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium">+ EP ထပ်ထည့်</button>
+            <button type="button" onclick="addEpisodeRow()" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs">+ EP ထပ်ထည့်</button>
           </div>
           <div id="episodesList" class="space-y-2"></div>
         </div>
 
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-sm font-semibold transition">
-          Save
-        </button>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 text-sm font-semibold">Save</button>
       </form>
     </div>
   </div>
 
-  <!-- Detail Modal -->
   <div id="detailModal" class="fixed inset-0 z-30 hidden bg-black/80 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-[#15151d] border border-white/10 rounded-2xl max-w-sm w-full max-h-[88vh] overflow-y-auto">
       <div class="relative aspect-[9/16] max-h-[42vh] w-full bg-black">
@@ -79,129 +75,105 @@
       </div>
       <div class="p-4 space-y-3">
         <div>
-          <span id="modalGenre" class="text-[11px] uppercase tracking-wider px-2 py-0.5 rounded bg-rose-600/20 text-rose-400 font-semibold"></span>
+          <span id="modalGenre" class="text-[11px] uppercase px-2 py-0.5 rounded bg-rose-600/20 text-rose-400 font-semibold"></span>
           <h2 id="modalTitle" class="text-lg font-bold mt-1"></h2>
         </div>
         <p id="modalDesc" class="text-sm text-gray-300 leading-relaxed"></p>
         <div id="modalEpisodes" class="space-y-2 pt-1"></div>
         <div class="flex gap-2 pt-2 border-t border-white/10">
-          <button onclick="editCurrentSeries()" class="flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold">Edit</button>
-          <button onclick="deleteCurrentSeries()" class="flex-1 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 text-xs font-semibold">Delete</button>
+          <button onclick="editCurrentSeries()" class="flex-1 py-2 rounded-xl bg-white/10 text-xs font-semibold">Edit</button>
+          <button onclick="deleteCurrentSeries()" class="flex-1 py-2 rounded-xl bg-rose-950/80 text-rose-300 text-xs font-semibold">Delete</button>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "jame_stream_series_v1";
+    const STORAGE_KEY = "jame_stream_series_v2";
     const DEFAULT_SERIES = [
       {
         title: "နတ်ဘုရားသားတော်",
         genre: "Drama",
         poster: "",
         description: "ကျင့်ကြံခြင်းပျက်စီးသွားလို့စွန့်ပစ်ခံလိုက်ရပေမဲ့ နောက်ပိုင်း အတိုင်းအဆမရှိစွမ်းအားများ ပြန်ပိုင်ဆိုင်လာသောအခါ",
-        episodes: [
-          { ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/22" }
-        ]
+        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/22" }]
       },
       {
         title: "ဗီလိန် ဧကရာဇ်",
         genre: "Drama",
         poster: "",
         description: "မဂ်လာပွဲဖျက်သိမ်းသွားတဲ့ သူမနဲ့ရည်းစားဟောင်းကို ကောင်းကောင်းကြီး ပညာပေးမဲ့ ဗီလိန်စနစ်နဲ့ ဧကရာဇ်",
-        episodes: [
-          { ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/153" }
-        ]
+        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/153" }]
       },
       {
         title: "ကောင်းကင်ကိုးထပ်",
         genre: "Drama",
         poster: "",
         description: "ကောင်းကင်ကိုးထပ်ကို စိုးမိုးနှိမ်နင်းခြင်း",
-        episodes: [
-          { ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/274" }
-        ]
+        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/274" }]
       },
       {
         title: "တာအို ဂိုဏ်းချုပ်",
         genre: "Drama",
         poster: "",
         description: "ဂိုဏ်းချုပ်ကြီးရဲ့ ပြန်လည်နိုးထခြင်း",
-        episodes: [
-          { ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/310" }
-        ]
+        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/310" }]
       },
       {
         title: "အညတရ လုချန် (S1+2)",
         genre: "Drama",
         poster: "",
         description: "အညတရလူငယ်လေးရဲ့ စကြဝဠာသိမ်းခရီး) S3",
-        episodes: [
-          { ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/361" }
-        ]
+        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/361" }]
       },
       {
         title: "ငပျင်းဆရာ",
         genre: "Drama",
         poster: "",
         description: "လောကီအရေး၊ အခွင့်အရေးနှင့် အဆင့်သတ်မှတ်ချက်များကို မက်မောခြင်းမရှိတဲ့ တာအိုဆရာ",
-        episodes: [
-          { ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/590" }
-        ]
+        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/590" }]
       },
       {
         title: "လူးထျန်း",
         genre: "Drama",
         poster: "",
         description: "ကုမ္ပဏီမှ အလုပ်ထုတ်ခံရပြီးနောက် လူ့ထျန် (Lu Tian) သည် အိတ်ကပ်ထဲတွင် အကြွေစေ့နှစ်ပြားသာ ပါတော့သည့်အခြေအနေဖြင့် ငါးဖမ်းရွာသို့ ပြန်လာခဲ့ရသည်။",
-        episodes: [
-          { ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/612" }
-        ]
+        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/612" }]
       },
       {
         title: "လင်းဖုန်း",
         genre: "Drama",
         poster: "",
         description: "ငွေတမျက်နှာဘဲကြည့်တဲ့ လူတွေကို ပြန်လက်စားချေတဲ့ လင်းဖုန်း",
-        episodes: [
-          { ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/658" }
-        ]
+        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/658" }]
       },
       {
         title: "ကျန်းချန်",
         genre: "Drama",
         poster: "",
         description: "စနစ်ရဲ့ အကူအညီနဲ့ ဘဝကို အစကနေအဆုံးထိပြန်လုပ်ပစ်မဲ့ ကျန်းချန်",
-        episodes: [
-          { ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/719" }
-        ]
+        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/719" }]
       },
       {
         title: "ချန်ဟောင်",
         genre: "Drama",
         poster: "",
         description: "အနှိမ်ခံဘဝကနေ သူများရဲ့စိတ်ခံစားချက်တွေကို ပြောင်းလဲပစ်လိုက်တဲ့ ချန်ဟောင်",
-        episodes: [
-          { ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/755" }
-        ]
+        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/755" }]
       },
       {
         title: "လင်ရှုန်",
         genre: "Drama",
         poster: "",
         description: "18နှစ်လုံးဆင်းရဲဟန်ဆောင်ခဲ့တဲ့ သခင်လေးရဲ့ ဂလဲ့စား",
-        episodes: [
-          { ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/705" }
-        ]
+        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/705" }]
       },
       {
         title: "လင်းရွှမ်း",
         genre: "Drama",
         poster: "",
         description: "ဘဝပျက်မလို ဖြစ်နေချိန်မှာ \"အကန့်အသတ်မဲ့ ရွေးချယ်မှုစနစ်\" ပွင့်လာတဲ့ \"လင်းရွှမ်း\"",
-        episodes: [
-          { ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/1050" }
-        ]
+        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/1050" }]
       }
     ];
 
@@ -209,24 +181,36 @@
     let activeGenre = "All";
     let currentDetailIndex = null;
 
+    function showErr(msg) {
+      const box = document.getElementById("errBox");
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
     function loadData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw !== null) {
-          seriesList = JSON.parse(raw);
+          const parsed = JSON.parse(raw);
+          seriesList = Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_SERIES.map(x => ({ ...x }));
         } else {
-          seriesList = DEFAULT_SERIES.map(item => ({ ...item }));
-          saveData();
+          seriesList = DEFAULT_SERIES.map(x => ({ ...x }));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(seriesList));
         }
-      } catch {
-        seriesList = DEFAULT_SERIES.map(item => ({ ...item }));
+      } catch (e) {
+        seriesList = DEFAULT_SERIES.map(x => ({ ...x }));
       }
       renderGenres();
       renderGrid();
     }
 
     function saveData() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(seriesList));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(seriesList));
+      } catch (e) {
+        showErr("Storage ပြည့်သွားပါပြီ။ ပုံအရွယ်အစား လျှော့ပြီး ထပ်စမ်းပါ။");
+      }
     }
 
     function renderGenres() {
@@ -235,9 +219,233 @@
       bar.innerHTML = "";
       genres.forEach(g => {
         const btn = document.createElement("button");
-        const selected = activeGenre === g;
-        btn.className = `px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
-          selected ? "bg-rose-600 text-white" : "bg-white/10 text-gray-300 hover:bg-white/15"
+        btn.className = `px-3.5 py-1.5 rounded-full text-xs font-medium ${
+          activeGenre === g ? "bg-rose-600 text-white" : "bg-white/10 text-gray-300"
+        }`;
+        btn.textContent = g;
+        btn.onclick = () => {
+          activeGenre = g;
+          renderGenres();
+          renderGrid();
+        };
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("seriesGrid");
+      const filtered = activeGenre === "All" ? seriesList : seriesList.filter(s => s.genre === activeGenre);
+      grid.innerHTML = "";
+      filtered.forEach(item => {
+        const realIndex = seriesList.indexOf(item);
+        const epCount = Array.isArray(item.episodes) ? item.episodes.length : 0;
+        const card = document.createElement("div");
+        card.className = "bg-[#15151d] border border-white/10 rounded-xl overflow-hidden cursor-pointer";
+        card.onclick = () => openDetailModal(realIndex);
+
+        const posterHtml = item.poster
+          ? `<img src="${item.poster}" alt="${item.title || ""}" class="w-full h-full object-cover" />`
+          : `<div class="w-full h-full flex items-center justify-center text-xs text-gray-500 px-2 text-center">No Poster</div>`;
+
+        card.innerHTML = `
+          <div class="aspect-[9/16] bg-black/60 overflow-hidden">${posterHtml}</div>
+          <div class="p-2.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] uppercase text-rose-400 font-semibold">${item.genre || "Drama"}</span>
+              ${epCount ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300">${epCount} EP</span>` : ""}
+            </div>
+            <div class="text-sm font-semibold truncate mt-0.5">${item.title || "Untitled"}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function addEpisodeRow(epData = {}) {
+      const list = document.getElementById("episodesList");
+      const count = list.children.length + 1;
+      const row = document.createElement("div");
+      row.className = "p-2.5 rounded-xl bg-black/40 border border-white/10 space-y-2";
+      row.innerHTML = `
+        <div class="flex items-center gap-2">
+          <input type="text" value="${epData.ep || `EP ${count}`}" class="ep-label w-20 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />
+          <input type="text" value="${epData.title || ""}" placeholder="အပိုင်းနာမည်" class="ep-title flex-1 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />
+          <button type="button" onclick="this.parentElement.parentElement.remove()" class="px-2 py-1.5 rounded-lg bg-white/10 text-xs">✕</button>
+        </div>
+        <input type="url" value="${epData.url || ""}" placeholder="https://t.me/..." class="ep-url w-full px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />
+      `;
+      list.appendChild(row);
+    }
+
+    function openFormModal(editIdx = null) {
+      const modal = document.getElementById("formModal");
+      const form = document.getElementById("seriesForm");
+      const epList = document.getElementById("episodesList");
+      form.reset();
+      epList.innerHTML = "";
+
+      if (editIdx !== null && seriesList[editIdx]) {
+        const item = seriesList[editIdx];
+        document.getElementById("formTitle").textContent = "Series ပြင်ဆင်ရန်";
+        document.getElementById("editIndex").value = editIdx;
+        document.getElementById("existingPoster").value = item.poster || "";
+        document.getElementById("titleInput").value = item.title || "";
+        document.getElementById("genreInput").value = item.genre || "Drama";
+        document.getElementById("descInput").value = item.description || "";
+        if (Array.isArray(item.episodes) && item.episodes.length) {
+          item.episodes.forEach(ep => addEpisodeRow(ep));
+        } else {
+          addEpisodeRow({ ep: "EP 1" });
+        }
+      } else {
+        document.getElementById("formTitle").textContent = "Series အသစ်ထည့်ရန်";
+        document.getElementById("editIndex").value = "";
+        document.getElementById("existingPoster").value = "";
+        addEpisodeRow({ ep: "EP 1" });
+      }
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeFormModal() {
+      const modal = document.getElementById("formModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function compressPoster(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = 540;
+            canvas.height = 960;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(0, 0, 540, 960);
+
+            const targetRatio = 540 / 960;
+            const imgRatio = img.width / img.height;
+            let sx = 0, sy = 0, sw = img.width, sh = img.height;
+            if (imgRatio > targetRatio) {
+              sw = img.height * targetRatio;
+              sx = (img.width - sw) / 2;
+            } else {
+              sh = img.width / targetRatio;
+              sy = (img.height - sh) / 2;
+            }
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 540, 960);
+            resolve(canvas.toDataURL("image/jpeg", 0.75));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("seriesForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const editIdxRaw = document.getElementById("editIndex").value;
+      const title = document.getElementById("titleInput").value.trim();
+      const genre = document.getElementById("genreInput").value.trim() || "Drama";
+      const description = document.getElementById("descInput").value.trim();
+      const fileInput = document.getElementById("posterInput");
+
+      let poster = document.getElementById("existingPoster").value;
+      if (fileInput.files && fileInput.files[0]) {
+        poster = await compressPoster(fileInput.files[0]);
+      }
+
+      const episodes = Array.from(document.querySelectorAll("#episodesList > div")).map((row, idx) => ({
+        ep: row.querySelector(".ep-label").value.trim() || `EP ${idx + 1}`,
+        title: row.querySelector(".ep-title").value.trim(),
+        url: row.querySelector(".ep-url").value.trim()
+      })).filter(ep => ep.ep || ep.title || ep.url);
+
+      const payload = { title, genre, poster, description, episodes };
+      if (editIdxRaw !== "") {
+        seriesList[Number(editIdxRaw)] = payload;
+      } else {
+        seriesList.unshift(payload);
+      }
+
+      saveData();
+      activeGenre = "All";
+      renderGenres();
+      renderGrid();
+      closeFormModal();
+    });
+
+    function openDetailModal(index) {
+      currentDetailIndex = index;
+      const item = seriesList[index];
+      if (!item) return;
+
+      document.getElementById("modalTitle").textContent = item.title || "";
+      document.getElementById("modalGenre").textContent = item.genre || "Drama";
+      document.getElementById("modalDesc").textContent = item.description || "";
+
+      const img = document.getElementById("modalPoster");
+      if (item.poster) {
+        img.src = item.poster;
+        img.classList.remove("hidden");
+      } else {
+        img.src = "";
+        img.classList.add("hidden");
+      }
+
+      const epBox = document.getElementById("modalEpisodes");
+      epBox.innerHTML = "";
+      const eps = Array.isArray(item.episodes) ? item.episodes : [];
+      eps.forEach((epItem, idx) => {
+        const label = `${epItem.ep || `EP ${idx + 1}`}${epItem.title ? ` — ${epItem.title}` : ""}`;
+        if (epItem.url) {
+          epBox.innerHTML += `<a href="${epItem.url}" target="_blank" rel="noopener" class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl bg-rose-600 text-sm font-medium"><span>${label}</span><span>▶</span></a>`;
+        } else {
+          epBox.innerHTML += `<div class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl bg-white/5 text-gray-400 text-sm"><span>${label}</span><span class="text-xs">Link မရှိသေးပါ</span></div>`;
+        }
+      });
+
+      const modal = document.getElementById("detailModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById("detailModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      currentDetailIndex = null;
+    }
+
+    function editCurrentSeries() {
+      if (currentDetailIndex === null) return;
+      const idx = currentDetailIndex;
+      closeDetailModal();
+      openFormModal(idx);
+    }
+
+    function deleteCurrentSeries() {
+      if (currentDetailIndex === null) return;
+      seriesList.splice(currentDetailIndex, 1);
+      saveData();
+      closeDetailModal();
+      renderGenres();
+      renderGrid();
+    }
+
+    try {
+      loadData();
+    } catch (err) {
+      showErr("Error: " + (err && err.message ? err.message : err));
+    }
+  </script>
+</body>
+</html>overr:bg-white/15"
         }`;
         btn.textContent = g;
         btn.onclick = () => {

@@ -12,22 +12,21 @@
       <span class="w-1.5 h-6 rounded-full bg-rose-600 inline-block"></span>
       <h1 class="font-bold tracking-wide text-lg">JAME STREAM</h1>
     </div>
-    <button onclick="openFormModal()" class="px-3.5 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-xs font-semibold transition">
+    <button onclick="openFormModal()" class="px-3.5 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-xs font-semibold">
       + Add Series
     </button>
   </header>
 
   <main class="max-w-md mx-auto px-4 py-4 space-y-4">
-    <div id="errBox" class="hidden p-3 rounded-xl bg-rose-950/80 border border-rose-500/40 text-xs text-rose-200"></div>
     <div id="genreBar" class="flex flex-wrap gap-2"></div>
     <div id="seriesGrid" class="grid grid-cols-2 gap-3.5"></div>
   </main>
 
-  <div id="formModal" class="fixed inset-0 z-30 hidden bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+  <div id="formModal" class="fixed inset-0 z-30 hidden bg-black/80 items-center justify-center p-4">
     <div class="bg-[#15151d] border border-white/10 rounded-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-4 space-y-3">
       <div class="flex items-center justify-between">
         <h2 id="formTitle" class="text-base font-bold">Series အသစ်ထည့်ရန်</h2>
-        <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center">✕</button>
+        <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-white/10 text-white">✕</button>
       </div>
 
       <form id="seriesForm" class="space-y-3">
@@ -67,11 +66,11 @@
     </div>
   </div>
 
-  <div id="detailModal" class="fixed inset-0 z-30 hidden bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+  <div id="detailModal" class="fixed inset-0 z-30 hidden bg-black/80 items-center justify-center p-4">
     <div class="bg-[#15151d] border border-white/10 rounded-2xl max-w-sm w-full max-h-[88vh] overflow-y-auto">
       <div class="relative aspect-[9/16] max-h-[42vh] w-full bg-black">
         <img id="modalPoster" src="" alt="" class="w-full h-full object-cover" />
-        <button onclick="closeDetailModal()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center">✕</button>
+        <button onclick="closeDetailModal()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/70 text-white">✕</button>
       </div>
       <div class="p-4 space-y-3">
         <div>
@@ -89,7 +88,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "jame_stream_series_v2";
+    const STORAGE_KEY = "jame_stream_series_v3";
     const DEFAULT_SERIES = [
       {
         title: "နတ်ဘုရားသားတော်",
@@ -172,7 +171,7 @@
         title: "လင်းရွှမ်း",
         genre: "Drama",
         poster: "",
-        description: "ဘဝပျက်မလို ဖြစ်နေချိန်မှာ \"အကန့်အသတ်မဲ့ ရွေးချယ်မှုစနစ်\" ပွင့်လာတဲ့ \"လင်းရွှမ်း\"",
+        description: "ဘဝပျက်မလို ဖြစ်နေချိန်မှာ အကန့်အသတ်မဲ့ ရွေးချယ်မှုစနစ် ပွင့်လာတဲ့ လင်းရွှမ်း",
         episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/1050" }]
       }
     ];
@@ -181,25 +180,22 @@
     let activeGenre = "All";
     let currentDetailIndex = null;
 
-    function showErr(msg) {
-      const box = document.getElementById("errBox");
-      if (!box) return;
-      box.textContent = msg;
-      box.classList.remove("hidden");
+    function cloneDefault() {
+      return JSON.parse(JSON.stringify(DEFAULT_SERIES));
     }
 
     function loadData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw !== null) {
+        if (raw) {
           const parsed = JSON.parse(raw);
-          seriesList = Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_SERIES.map(x => ({ ...x }));
+          seriesList = Array.isArray(parsed) && parsed.length ? parsed : cloneDefault();
         } else {
-          seriesList = DEFAULT_SERIES.map(x => ({ ...x }));
+          seriesList = cloneDefault();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(seriesList));
         }
-      } catch (e) {
-        seriesList = DEFAULT_SERIES.map(x => ({ ...x }));
+      } catch (err) {
+        seriesList = cloneDefault();
       }
       renderGenres();
       renderGrid();
@@ -208,22 +204,24 @@
     function saveData() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(seriesList));
-      } catch (e) {
-        showErr("Storage ပြည့်သွားပါပြီ။ ပုံအရွယ်အစား လျှော့ပြီး ထပ်စမ်းပါ။");
-      }
+      } catch (err) {}
     }
 
     function renderGenres() {
       const bar = document.getElementById("genreBar");
-      const genres = ["All", ...new Set(seriesList.map(s => s.genre).filter(Boolean))];
+      const set = new Set(["All"]);
+      seriesList.forEach(function(s) {
+        if (s && s.genre) set.add(s.genre);
+      });
       bar.innerHTML = "";
-      genres.forEach(g => {
+      set.forEach(function(g) {
         const btn = document.createElement("button");
-        btn.className = `px-3.5 py-1.5 rounded-full text-xs font-medium ${
-          activeGenre === g ? "bg-rose-600 text-white" : "bg-white/10 text-gray-300"
-        }`;
+        const active = activeGenre === g;
+        btn.className = active
+          ? "px-3.5 py-1.5 rounded-full text-xs font-medium bg-rose-600 text-white"
+          : "px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/10 text-gray-300";
         btn.textContent = g;
-        btn.onclick = () => {
+        btn.onclick = function() {
           activeGenre = g;
           renderGenres();
           renderGrid();
@@ -234,66 +232,73 @@
 
     function renderGrid() {
       const grid = document.getElementById("seriesGrid");
-      const filtered = activeGenre === "All" ? seriesList : seriesList.filter(s => s.genre === activeGenre);
+      const list = activeGenre === "All"
+        ? seriesList
+        : seriesList.filter(function(s) { return s.genre === activeGenre; });
+
       grid.innerHTML = "";
-      filtered.forEach(item => {
+      list.forEach(function(item) {
         const realIndex = seriesList.indexOf(item);
         const epCount = Array.isArray(item.episodes) ? item.episodes.length : 0;
         const card = document.createElement("div");
         card.className = "bg-[#15151d] border border-white/10 rounded-xl overflow-hidden cursor-pointer";
-        card.onclick = () => openDetailModal(realIndex);
+        card.onclick = function() { openDetailModal(realIndex); };
 
         const posterHtml = item.poster
-          ? `<img src="${item.poster}" alt="${item.title || ""}" class="w-full h-full object-cover" />`
-          : `<div class="w-full h-full flex items-center justify-center text-xs text-gray-500 px-2 text-center">No Poster</div>`;
+          ? '<img src="' + item.poster + '" alt="" class="w-full h-full object-cover" />'
+          : '<div class="w-full h-full flex items-center justify-center text-xs text-gray-500 px-2 text-center">No Poster</div>';
 
-        card.innerHTML = `
-          <div class="aspect-[9/16] bg-black/60 overflow-hidden">${posterHtml}</div>
-          <div class="p-2.5">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[10px] uppercase text-rose-400 font-semibold">${item.genre || "Drama"}</span>
-              ${epCount ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300">${epCount} EP</span>` : ""}
-            </div>
-            <div class="text-sm font-semibold truncate mt-0.5">${item.title || "Untitled"}</div>
-          </div>
-        `;
+        const epBadge = epCount
+          ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300">' + epCount + ' EP</span>'
+          : '';
+
+        card.innerHTML =
+          '<div class="aspect-[9/16] bg-black/60 overflow-hidden">' + posterHtml + '</div>' +
+          '<div class="p-2.5">' +
+            '<div class="flex items-center justify-between gap-1">' +
+              '<span class="text-[10px] uppercase text-rose-400 font-semibold">' + (item.genre || "Drama") + '</span>' +
+              epBadge +
+            '</div>' +
+            '<div class="text-sm font-semibold truncate mt-0.5">' + (item.title || "Untitled") + '</div>' +
+          '</div>';
+
         grid.appendChild(card);
       });
     }
 
-    function addEpisodeRow(epData = {}) {
+    function addEpisodeRow(epData) {
+      const data = epData || {};
       const list = document.getElementById("episodesList");
       const count = list.children.length + 1;
       const row = document.createElement("div");
       row.className = "p-2.5 rounded-xl bg-black/40 border border-white/10 space-y-2";
-      row.innerHTML = `
-        <div class="flex items-center gap-2">
-          <input type="text" value="${epData.ep || `EP ${count}`}" class="ep-label w-20 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />
-          <input type="text" value="${epData.title || ""}" placeholder="အပိုင်းနာမည်" class="ep-title flex-1 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />
-          <button type="button" onclick="this.parentElement.parentElement.remove()" class="px-2 py-1.5 rounded-lg bg-white/10 text-xs">✕</button>
-        </div>
-        <input type="url" value="${epData.url || ""}" placeholder="https://t.me/..." class="ep-url w-full px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />
-      `;
+      row.innerHTML =
+        '<div class="flex items-center gap-2">' +
+          '<input type="text" value="' + (data.ep || ("EP " + count)) + '" class="ep-label w-20 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />' +
+          '<input type="text" value="' + (data.title || "") + '" placeholder="အပိုင်းနာမည်" class="ep-title flex-1 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />' +
+          '<button type="button" onclick="this.parentElement.parentElement.remove()" class="px-2 py-1.5 rounded-lg bg-white/10 text-xs">✕</button>' +
+        '</div>' +
+        '<input type="url" value="' + (data.url || "") + '" placeholder="https://t.me/..." class="ep-url w-full px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />';
       list.appendChild(row);
     }
 
-    function openFormModal(editIdx = null) {
+    function openFormModal(editIdx) {
       const modal = document.getElementById("formModal");
       const form = document.getElementById("seriesForm");
       const epList = document.getElementById("episodesList");
       form.reset();
       epList.innerHTML = "";
 
-      if (editIdx !== null && seriesList[editIdx]) {
+      if (typeof editIdx === "number" && seriesList[editIdx]) {
         const item = seriesList[editIdx];
         document.getElementById("formTitle").textContent = "Series ပြင်ဆင်ရန်";
-        document.getElementById("editIndex").value = editIdx;
+        document.getElementById("editIndex").value = String(editIdx);
         document.getElementById("existingPoster").value = item.poster || "";
         document.getElementById("titleInput").value = item.title || "";
         document.getElementById("genreInput").value = item.genre || "Drama";
         document.getElementById("descInput").value = item.description || "";
         if (Array.isArray(item.episodes) && item.episodes.length) {
-          item.episodes.forEach(ep => addEpisodeRow(ep));
+          item.episodes.forEach(function(ep) { addEpisodeRow(ep); });
         } else {
           addEpisodeRow({ ep: "EP 1" });
         }
@@ -303,6 +308,7 @@
         document.getElementById("existingPoster").value = "";
         addEpisodeRow({ ep: "EP 1" });
       }
+
       modal.classList.remove("hidden");
       modal.classList.add("flex");
     }
@@ -314,11 +320,11 @@
     }
 
     function compressPoster(file) {
-      return new Promise((resolve, reject) => {
+      return new Promise(function(resolve, reject) {
         const reader = new FileReader();
-        reader.onload = e => {
+        reader.onload = function(ev) {
           const img = new Image();
-          img.onload = () => {
+          img.onload = function() {
             const canvas = document.createElement("canvas");
             canvas.width = 540;
             canvas.height = 960;
@@ -328,56 +334,66 @@
 
             const targetRatio = 540 / 960;
             const imgRatio = img.width / img.height;
-            let sx = 0, sy = 0, sw = img.width, sh = img.height;
+            let sx = 0;
+            let sy = 0;
+            let sw = img.width;
+            let sh = img.height;
+
             if (imgRatio > targetRatio) {
               sw = img.height * targetRatio;
               sx = (img.width - sw) / 2;
-            } else {
+            } else if (imgRatio < targetRatio) {
               sh = img.width / targetRatio;
               sy = (img.height - sh) / 2;
             }
+
             ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 540, 960);
             resolve(canvas.toDataURL("image/jpeg", 0.75));
           };
           img.onerror = reject;
-          img.src = e.target.result;
+          img.src = ev.target.result;
         };
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
     }
 
-    document.getElementById("seriesForm").addEventListener("submit", async function(e) {
+    document.getElementById("seriesForm").addEventListener("submit", function(e) {
       e.preventDefault();
       const editIdxRaw = document.getElementById("editIndex").value;
       const title = document.getElementById("titleInput").value.trim();
       const genre = document.getElementById("genreInput").value.trim() || "Drama";
       const description = document.getElementById("descInput").value.trim();
       const fileInput = document.getElementById("posterInput");
-
       let poster = document.getElementById("existingPoster").value;
+
+      const episodes = Array.from(document.querySelectorAll("#episodesList > div")).map(function(row, idx) {
+        return {
+          ep: row.querySelector(".ep-label").value.trim() || ("EP " + (idx + 1)),
+          title: row.querySelector(".ep-title").value.trim(),
+          url: row.querySelector(".ep-url").value.trim()
+        };
+      }).filter(function(ep) { return ep.ep || ep.title || ep.url; });
+
+      function finishSave(finalPoster) {
+        const payload = { title: title, genre: genre, poster: finalPoster, description: description, episodes: episodes };
+        if (editIdxRaw !== "") {
+          seriesList[Number(editIdxRaw)] = payload;
+        } else {
+          seriesList.unshift(payload);
+        }
+        saveData();
+        activeGenre = "All";
+        renderGenres();
+        renderGrid();
+        closeFormModal();
+      }
+
       if (fileInput.files && fileInput.files[0]) {
-        poster = await compressPoster(fileInput.files[0]);
-      }
-
-      const episodes = Array.from(document.querySelectorAll("#episodesList > div")).map((row, idx) => ({
-        ep: row.querySelector(".ep-label").value.trim() || `EP ${idx + 1}`,
-        title: row.querySelector(".ep-title").value.trim(),
-        url: row.querySelector(".ep-url").value.trim()
-      })).filter(ep => ep.ep || ep.title || ep.url);
-
-      const payload = { title, genre, poster, description, episodes };
-      if (editIdxRaw !== "") {
-        seriesList[Number(editIdxRaw)] = payload;
+        compressPoster(fileInput.files[0]).then(finishSave).catch(function() { finishSave(poster); });
       } else {
-        seriesList.unshift(payload);
+        finishSave(poster);
       }
-
-      saveData();
-      activeGenre = "All";
-      renderGenres();
-      renderGrid();
-      closeFormModal();
     });
 
     function openDetailModal(index) {
@@ -401,12 +417,12 @@
       const epBox = document.getElementById("modalEpisodes");
       epBox.innerHTML = "";
       const eps = Array.isArray(item.episodes) ? item.episodes : [];
-      eps.forEach((epItem, idx) => {
-        const label = `${epItem.ep || `EP ${idx + 1}`}${epItem.title ? ` — ${epItem.title}` : ""}`;
+      eps.forEach(function(epItem, idx) {
+        const label = (epItem.ep || ("EP " + (idx + 1))) + (epItem.title ? (" — " + epItem.title) : "");
         if (epItem.url) {
-          epBox.innerHTML += `<a href="${epItem.url}" target="_blank" rel="noopener" class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl bg-rose-600 text-sm font-medium"><span>${label}</span><span>▶</span></a>`;
+          epBox.innerHTML += '<a href="' + epItem.url + '" target="_blank" rel="noopener" class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl bg-rose-600 text-sm font-medium"><span>' + label + '</span><span>▶</span></a>';
         } else {
-          epBox.innerHTML += `<div class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl bg-white/5 text-gray-400 text-sm"><span>${label}</span><span class="text-xs">Link မရှိသေးပါ</span></div>`;
+          epBox.innerHTML += '<div class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl bg-white/5 text-gray-400 text-sm"><span>' + label + '</span><span class="text-xs">Link မရှိသေးပါ</span></div>';
         }
       });
 
@@ -438,262 +454,7 @@
       renderGrid();
     }
 
-    try {
-      loadData();
-    } catch (err) {
-      showErr("Error: " + (err && err.message ? err.message : err));
-    }
+    loadData();
   </script>
 </body>
-</html>overr:bg-white/15"
-        }`;
-        btn.textContent = g;
-        btn.onclick = () => {
-          activeGenre = g;
-          renderGenres();
-          renderGrid();
-        };
-        bar.appendChild(btn);
-      });
-    }
-
-    function renderGrid() {
-      const grid = document.getElementById("seriesGrid");
-      const filtered = activeGenre === "All"
-        ? seriesList
-        : seriesList.filter(s => s.genre === activeGenre);
-
-      grid.innerHTML = "";
-      if (!filtered.length) {
-        grid.innerHTML = `
-          <div class="col-span-2 text-center py-14 space-y-1">
-            <p class="text-sm text-gray-300 font-medium">Series မရှိသေးပါ</p>
-            <p class="text-xs text-gray-400">+ Add Series ကိုနှိပ်ပြီး ဇာတ်လမ်းအသစ် ထည့်နိုင်ပါတယ်။</p>
-          </div>
-        `;
-        return;
-      }
-
-      filtered.forEach(item => {
-        const realIndex = seriesList.indexOf(item);
-        const epCount = Array.isArray(item.episodes) ? item.episodes.length : 0;
-        const card = document.createElement("div");
-        card.className = "bg-[#15151d] border border-white/10 rounded-xl overflow-hidden cursor-pointer active:scale-[0.99] transition";
-        card.onclick = () => openDetailModal(realIndex);
-
-        const posterHtml = item.poster
-          ? `<img src="${item.poster}" alt="${item.title || ""}" class="w-full h-full object-cover" />`
-          : `<div class="w-full h-full flex items-center justify-center text-xs text-gray-500 px-2 text-center">No Poster</div>`;
-
-        card.innerHTML = `
-          <div class="aspect-[9/16] bg-black/60 overflow-hidden">${posterHtml}</div>
-          <div class="p-2.5">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[10px] uppercase tracking-wider text-rose-400 font-semibold">${item.genre || "Series"}</span>
-              ${epCount ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300">${epCount} EP</span>` : ""}
-            </div>
-            <div class="text-sm font-semibold truncate mt-0.5">${item.title || "Untitled"}</div>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
-    }
-
-    function addEpisodeRow(epData = {}) {
-      const list = document.getElementById("episodesList");
-      const count = list.children.length + 1;
-      const row = document.createElement("div");
-      row.className = "p-2.5 rounded-xl bg-black/40 border border-white/10 space-y-2";
-      row.innerHTML = `
-        <div class="flex items-center gap-2">
-          <input type="text" value="${epData.ep || `EP ${count}`}" placeholder="EP 1" class="ep-label w-20 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />
-          <input type="text" value="${epData.title || ""}" placeholder="အပိုင်းနာမည် (ရွေးချယ်ရန်)" class="ep-title flex-1 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />
-          <button type="button" onclick="this.closest('.p-2\\.5').remove()" class="px-2 py-1.5 rounded-lg bg-white/10 text-xs text-gray-300">✕</button>
-        </div>
-        <input type="url" value="${epData.url || ""}" placeholder="https://t.me/..." class="ep-url w-full px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />
-      `;
-      list.appendChild(row);
-    }
-
-    function openFormModal(editIdx = null) {
-      const modal = document.getElementById("formModal");
-      const form = document.getElementById("seriesForm");
-      const epList = document.getElementById("episodesList");
-      form.reset();
-      epList.innerHTML = "";
-      document.getElementById("posterStatus").textContent = "540x960 အရွယ်အစားဖြင့် အလိုအလျောက် compress လုပ်ပေးပါမည်။";
-
-      if (editIdx !== null && seriesList[editIdx]) {
-        const item = seriesList[editIdx];
-        document.getElementById("formTitle").textContent = "Series ပြင်ဆင်ရန်";
-        document.getElementById("editIndex").value = editIdx;
-        document.getElementById("existingPoster").value = item.poster || "";
-        document.getElementById("titleInput").value = item.title || "";
-        document.getElementById("genreInput").value = item.genre || "";
-        document.getElementById("descInput").value = item.description || "";
-
-        if (Array.isArray(item.episodes) && item.episodes.length) {
-          item.episodes.forEach(ep => addEpisodeRow(ep));
-        } else {
-          addEpisodeRow({ ep: "EP 1" });
-        }
-      } else {
-        document.getElementById("formTitle").textContent = "Series အသစ်ထည့်ရန်";
-        document.getElementById("editIndex").value = "";
-        document.getElementById("existingPoster").value = "";
-        addEpisodeRow({ ep: "EP 1" });
-      }
-
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeFormModal() {
-      const modal = document.getElementById("formModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    function compressPoster(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = e => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement("canvas");
-            canvas.width = 540;
-            canvas.height = 960;
-            const ctx = canvas.getContext("2d");
-            ctx.fillStyle = "#000000";
-            ctx.fillRect(0, 0, 540, 960);
-
-            const targetRatio = 540 / 960;
-            const imgRatio = img.width / img.height;
-            let sx = 0, sy = 0, sw = img.width, sh = img.height;
-
-            if (imgRatio > targetRatio) {
-              sw = img.height * targetRatio;
-              sx = (img.width - sw) / 2;
-            } else {
-              sh = img.width / targetRatio;
-              sy = (img.height - sh) / 2;
-            }
-
-            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 540, 960);
-            resolve(canvas.toDataURL("image/jpeg", 0.78));
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    document.getElementById("seriesForm").addEventListener("submit", async function(e) {
-      e.preventDefault();
-      const editIdxRaw = document.getElementById("editIndex").value;
-      const title = document.getElementById("titleInput").value.trim();
-      const genre = document.getElementById("genreInput").value.trim() || "Drama";
-      const description = document.getElementById("descInput").value.trim();
-      const fileInput = document.getElementById("posterInput");
-
-      let poster = document.getElementById("existingPoster").value;
-      if (fileInput.files && fileInput.files[0]) {
-        poster = await compressPoster(fileInput.files[0]);
-      }
-
-      const episodes = Array.from(document.querySelectorAll("#episodesList > div")).map((row, idx) => ({
-        ep: row.querySelector(".ep-label").value.trim() || `EP ${idx + 1}`,
-        title: row.querySelector(".ep-title").value.trim(),
-        url: row.querySelector(".ep-url").value.trim()
-      })).filter(ep => ep.ep || ep.title || ep.url);
-
-      const payload = { title, genre, poster, description, episodes };
-
-      if (editIdxRaw !== "") {
-        seriesList[Number(editIdxRaw)] = payload;
-      } else {
-        seriesList.unshift(payload);
-      }
-
-      saveData();
-      activeGenre = "All";
-      renderGenres();
-      renderGrid();
-      closeFormModal();
-    });
-
-    function openDetailModal(index) {
-      currentDetailIndex = index;
-      const item = seriesList[index];
-      if (!item) return;
-
-      document.getElementById("modalTitle").textContent = item.title || "";
-      document.getElementById("modalGenre").textContent = item.genre || "Series";
-      document.getElementById("modalDesc").textContent = item.description || "";
-
-      const img = document.getElementById("modalPoster");
-      if (item.poster) {
-        img.src = item.poster;
-        img.classList.remove("hidden");
-      } else {
-        img.src = "";
-        img.classList.add("hidden");
-      }
-
-      const epBox = document.getElementById("modalEpisodes");
-      epBox.innerHTML = "";
-      const eps = Array.isArray(item.episodes) ? item.episodes : [];
-
-      if (eps.length) {
-        eps.forEach((epItem, idx) => {
-          const labelEp = epItem.ep || `EP ${idx + 1}`;
-          const labelTitle = epItem.title ? ` — ${epItem.title}` : "";
-          if (epItem.url) {
-            epBox.innerHTML += `
-              <a href="${epItem.url}" target="_blank" rel="noopener" class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-sm font-medium">
-                <span>${labelEp}${labelTitle}</span>
-                <span>▶</span>
-              </a>
-            `;
-          } else {
-            epBox.innerHTML += `
-              <div class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl bg-white/5 text-gray-400 text-sm">
-                <span>${labelEp}${labelTitle}</span>
-                <span class="text-xs">Link မရှိသေးပါ</span>
-              </div>
-            `;
-          }
-        });
-      } else {
-        epBox.innerHTML = `<p class="text-xs text-gray-400">EP စာရင်း မထည့်ရသေးပါ။</p>`;
-      }
-
-      const modal = document.getElementById("detailModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeDetailModal() {
-      const modal = document.getElementById("detailModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-      currentDetailIndex = null;
-    }
-
-    function editCurrentSeries() {
-      if (currentDetailIndex === null) return;
-      const idx = currentDetailIndex;
-      closeDetailModal();
-      openFormModal(idx);
-    }
-
-    function deleteCurrentSeries() {
-      if (currentDetailIndex === null) return;
-      seriesList.splice(currentDetailIndex, 1);
-      saveData();
-      closeDetailModal();
-      renderGenres();
-
-  
+</html>

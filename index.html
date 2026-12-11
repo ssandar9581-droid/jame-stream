@@ -1,478 +1,81 @@
-<!DOCTYPE html>
-<html lang="my">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JAME STREAM</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-[#0b0b0f] text-white min-h-screen">
-  <header class="sticky top-0 z-20 bg-[#0b0b0f]/95 backdrop-blur border-b border-white/10 px-4 py-3 flex items-center justify-between gap-2">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <span class="w-1.5 h-6 rounded-full bg-rose-600 inline-block shrink-0"></span>
-      <h1 class="font-bold tracking-wide text-lg truncate">JAME STREAM</h1>
-    </div>
-    <div class="flex items-center gap-2 shrink-0">
-      <button onclick="copyDefaultSeriesCode()" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-xs font-semibold">
-        Copy Code
-      </button>
-      <button onclick="openFormModal()" class="px-3.5 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-xs font-semibold">
-        + Add Series
-      </button>
-    </div>
-  </header>
-
-  <main class="max-w-md mx-auto px-4 py-4 space-y-4">
-    <div id="genreBar" class="flex flex-wrap gap-2"></div>
-    <div id="seriesGrid" class="grid grid-cols-2 gap-3.5"></div>
-  </main>
-
-  <div id="formModal" class="fixed inset-0 z-30 hidden bg-black/80 items-center justify-center p-4">
-    <div class="bg-[#15151d] border border-white/10 rounded-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 id="formTitle" class="text-base font-bold">Series အသစ်ထည့်ရန်</h2>
-        <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-white/10 text-white">✕</button>
-      </div>
-
-      <form id="seriesForm" class="space-y-3">
-        <input type="hidden" id="editIndex" value="" />
-        <input type="hidden" id="existingPoster" value="" />
-
-        <div>
-          <label class="block text-xs text-gray-300 mb-1">ဇာတ်လမ်းနာမည် *</label>
-          <input id="titleInput" type="text" required class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm" />
-        </div>
-
-        <div>
-          <label class="block text-xs text-gray-300 mb-1">အမျိုးအစား (Genre)</label>
-          <input id="genreInput" type="text" value="Drama" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm" />
-        </div>
-
-        <div>
-          <label class="block text-xs text-gray-300 mb-1">9:16 Poster ပုံ</label>
-          <input id="posterInput" type="file" accept="image/*" class="w-full text-xs text-gray-300" />
-        </div>
-
-        <div>
-          <label class="block text-xs text-gray-300 mb-1">အကျဉ်းချုပ်</label>
-          <textarea id="descInput" rows="2" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-sm"></textarea>
-        </div>
-
-        <div class="space-y-2 pt-1">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-semibold text-gray-200">EP စာရင်းနှင့် Link များ</label>
-            <button type="button" onclick="addEpisodeRow()" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs">+ EP ထပ်ထည့်</button>
-          </div>
-          <div id="episodesList" class="space-y-2"></div>
-        </div>
-
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 text-sm font-semibold">Save</button>
-      </form>
-    </div>
-  </div>
-
-  <div id="detailModal" class="fixed inset-0 z-30 hidden bg-black/80 items-center justify-center p-4">
-    <div class="bg-[#15151d] border border-white/10 rounded-2xl max-w-sm w-full max-h-[88vh] overflow-y-auto">
-      <div class="relative aspect-[9/16] max-h-[42vh] w-full bg-black">
-        <img id="modalPoster" src="" alt="" class="w-full h-full object-cover" />
-        <button onclick="closeDetailModal()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/70 text-white">✕</button>
-      </div>
-      <div class="p-4 space-y-3">
-        <div>
-          <span id="modalGenre" class="text-[11px] uppercase px-2 py-0.5 rounded bg-rose-600/20 text-rose-400 font-semibold"></span>
-          <h2 id="modalTitle" class="text-lg font-bold mt-1"></h2>
-        </div>
-        <p id="modalDesc" class="text-sm text-gray-300 leading-relaxed"></p>
-        <div id="modalEpisodes" class="space-y-2 pt-1"></div>
-        <div class="flex gap-2 pt-2 border-t border-white/10">
-          <button onclick="editCurrentSeries()" class="flex-1 py-2 rounded-xl bg-white/10 text-xs font-semibold">Edit</button>
-          <button onclick="deleteCurrentSeries()" class="flex-1 py-2 rounded-xl bg-rose-950/80 text-rose-300 text-xs font-semibold">Delete</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    var STORAGE_KEY = "jame_stream_series_v8";
-    var DEFAULT_SERIES = [
-      {
-        title: "နတ်ဘုရားသားတော်",
-        genre: "Drama",
-        poster: "file_0000000024308207a2ceeca85e69bed6.png",
-        description: "ကျင့်ကြံခြင်းပျက်စီးသွားလို့စွန့်ပစ်ခံလိုက်ရပေမဲ့ နောက်ပိုင်း အတိုင်းအဆမရှိစွမ်းအားများ ပြန်ပိုင်ဆိုင်လာသောအခါ",
-        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/22" }]
-      },
-      {
-        title: "ဗီလိန် ဧကရာဇ်",
-        genre: "Drama",
-        poster: "",
-        description: "မဂ်လာပွဲဖျက်သိမ်းသွားတဲ့ သူမနဲ့ရည်းစားဟောင်းကို ကောင်းကောင်းကြီး ပညာပေးမဲ့ ဗီလိန်စနစ်နဲ့ ဧကရာဇ်",
-        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/153" }]
-      },
-      {
-        title: "ကောင်းကင်ကိုးထပ်",
-        genre: "Drama",
-        poster: "",
-        description: "ကောင်းကင်ကိုးထပ်ကို စိုးမိုးနှိမ်နင်းခြင်း",
-        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/274" }]
-      },
-      {
-        title: "တာအို ဂိုဏ်းချုပ်",
-        genre: "Drama",
-        poster: "",
-        description: "ဂိုဏ်းချုပ်ကြီးရဲ့ ပြန်လည်နိုးထခြင်း",
-        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/310" }]
-      },
-      {
-        title: "အညတရ လုချန် (S1+2)",
-        genre: "Drama",
-        poster: "",
-        description: "အညတရလူငယ်လေးရဲ့ စကြဝဠာသိမ်းခရီး) S3",
-        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/361" }]
-      },
-      {
-        title: "ငပျင်းဆရာ",
-        genre: "Drama",
-        poster: "",
-        description: "လောကီအရေး၊ အခွင့်အရေးနှင့် အဆင့်သတ်မှတ်ချက်များကို မက်မောခြင်းမရှိတဲ့ တာအိုဆရာ",
-        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/590" }]
-      },
-      {
-        title: "လူးထျန်း",
-        genre: "Drama",
-        poster: "",
-        description: "ကုမ္ပဏီမှ အလုပ်ထုတ်ခံရပြီးနောက် လူ့ထျန် (Lu Tian) သည် အိတ်ကပ်ထဲတွင် အကြွေစေ့နှစ်ပြားသာ ပါတော့သည့်အခြေအနေဖြင့် ငါးဖမ်းရွာသို့ ပြန်လာခဲ့ရသည်။",
-        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/612" }]
-      },
-      {
-        title: "လင်းဖုန်း",
-        genre: "Drama",
-        poster: "",
-        description: "ငွေတမျက်နှာဘဲကြည့်တဲ့ လူတွေကို ပြန်လက်စားချေတဲ့ လင်းဖုန်း",
-        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/658" }]
-      },
-      {
-        title: "ကျန်းချန်",
-        genre: "Drama",
-        poster: "",
-        description: "စနစ်ရဲ့ အကူအညီနဲ့ ဘဝကို အစကနေအဆုံးထိပြန်လုပ်ပစ်မဲ့ ကျန်းချန်",
-        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/719" }]
-      },
-      {
-        title: "ချန်ဟောင်",
-        genre: "Drama",
-        poster: "",
-        description: "အနှိမ်ခံဘဝကနေ သူများရဲ့စိတ်ခံစားချက်တွေကို ပြောင်းလဲပစ်လိုက်တဲ့ ချန်ဟောင်",
-        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/755" }]
-      },
-      {
-        title: "လင်ရှုန်",
-        genre: "Drama",
-        poster: "",
-        description: "18နှစ်လုံးဆင်းရဲဟန်ဆောင်ခဲ့တဲ့ သခင်လေးရဲ့ ဂလဲ့စား",
-        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/705" }]
-      },
-      {
-        title: "လင်းရွှမ်း",
-        genre: "Drama",
-        poster: "",
-        description: "ဘဝပျက်မလို ဖြစ်နေချိန်မှာ အကန့်အသတ်မဲ့ ရွေးချယ်မှုစနစ် ပွင့်လာတဲ့ လင်းရွှမ်း",
-        episodes: [{ ep: "EP 1", title: "ကြည့်ရန်", url: "https://t.me/c/3963031469/1050" }]
-      }
-    ];
-
-    var seriesList = [];
-    var activeGenre = "All";
-    var currentDetailIndex = null;
-
-    function cloneDefault() {
-      return JSON.parse(JSON.stringify(DEFAULT_SERIES));
-    }
-
-    function copyDefaultSeriesCode() {
-      var snippet = "var DEFAULT_SERIES = " + JSON.stringify(seriesList, null, 2) + ";";
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(snippet).then(function() {
-          alert("DEFAULT_SERIES code copy ကူးပြီးပါပြီ။ GitHub index.html ထဲ Paste လုပ်ပြီး Commit လုပ်ပါ။");
-        }).catch(function() {
-          prompt("ဒီ code ကို copy ကူးပါ:", snippet);
-        });
-      } else {
-        prompt("ဒီ code ကို copy ကူးပါ:", snippet);
-      }
-    }
-
-    function loadData() {
-      try {
-        var raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          var parsed = JSON.parse(raw);
-          seriesList = Array.isArray(parsed) && parsed.length ? parsed : cloneDefault();
-        } else {
-          seriesList = cloneDefault();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(seriesList));
-        }
-      } catch (err) {
-        seriesList = cloneDefault();
-      }
-      renderGenres();
-      renderGrid();
-    }
-
-    function saveData() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(seriesList));
-      } catch (err) {}
-    }
-
-    function renderGenres() {
-      var bar = document.getElementById("genreBar");
-      var genres = ["All"];
-      for (var i = 0; i < seriesList.length; i++) {
-        var g = seriesList[i] && seriesList[i].genre;
-        if (g && genres.indexOf(g) === -1) genres.push(g);
-      }
-      bar.innerHTML = "";
-      for (var j = 0; j < genres.length; j++) {
-        (function(genreName) {
-          var btn = document.createElement("button");
-          var active = activeGenre === genreName;
-          btn.className = active
-            ? "px-3.5 py-1.5 rounded-full text-xs font-medium bg-rose-600 text-white"
-            : "px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/10 text-gray-300";
-          btn.textContent = genreName;
-          btn.onclick = function() {
-            activeGenre = genreName;
-            renderGenres();
-            renderGrid();
-          };
-          bar.appendChild(btn);
-        })(genres[j]);
-      }
-    }
-
-    function renderGrid() {
-      var grid = document.getElementById("seriesGrid");
-      var list = [];
-      for (var i = 0; i < seriesList.length; i++) {
-        if (activeGenre === "All" || seriesList[i].genre === activeGenre) {
-          list.push({ item: seriesList[i], realIndex: i });
-        }
-      }
-
-      grid.innerHTML = "";
-      for (var k = 0; k < list.length; k++) {
-        (function(entry) {
-          var item = entry.item;
-          var realIndex = entry.realIndex;
-          var epCount = Array.isArray(item.episodes) ? item.episodes.length : 0;
-          var card = document.createElement("div");
-          card.className = "bg-[#15151d] border border-white/10 rounded-xl overflow-hidden cursor-pointer";
-          card.onclick = function() { openDetailModal(realIndex); };
-
-          var posterHtml = item.poster
-            ? '<img src="' + item.poster + '" alt="" class="w-full h-full object-cover" />'
-            : '<div class="w-full h-full flex items-center justify-center text-xs text-gray-500 px-2 text-center">No Poster</div>';
-
-          var epBadge = epCount
-            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300">' + epCount + ' EP</span>'
-            : '';
-
-          card.innerHTML =
-            '<div class="aspect-[9/16] bg-black/60 overflow-hidden">' + posterHtml + '</div>' +
-            '<div class="p-2.5">' +
-              '<div class="flex items-center justify-between gap-1">' +
-                '<span class="text-[10px] uppercase text-rose-400 font-semibold">' + (item.genre || "Drama") + '</span>' +
-                epBadge +
-              '</div>' +
-              '<div class="text-sm font-semibold truncate mt-0.5">' + (item.title || "Untitled") + '</div>' +
-            '</div>';
-
-          grid.appendChild(card);
-        })(list[k]);
-      }
-    }
-
-    function addEpisodeRow(epData) {
-      var data = epData || {};
-      var list = document.getElementById("episodesList");
-      var count = list.children.length + 1;
-      var row = document.createElement("div");
-      row.className = "p-2.5 rounded-xl bg-black/40 border border-white/10 space-y-2";
-      row.innerHTML =
-        '<div class="flex items-center gap-2">' +
-          '<input type="text" value="' + (data.ep || ("EP " + count)) + '" class="ep-label w-20 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />' +
-          '<input type="text" value="' + (data.title || "") + '" placeholder="အပိုင်းနာမည်" class="ep-title flex-1 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />' +
-          '<button type="button" onclick="this.parentElement.parentElement.remove()" class="px-2 py-1.5 rounded-lg bg-white/10 text-xs">✕</button>' +
-        '</div>' +
-        '<input type="url" value="' + (data.url || "") + '" placeholder="https://t.me/..." class="ep-url w-full px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs" />';
-      list.appendChild(row);
-    }
-
-    function openFormModal(editIdx) {
-      var modal = document.getElementById("formModal");
-      var form = document.getElementById("seriesForm");
-      var epList = document.getElementById("episodesList");
-      form.reset();
-      epList.innerHTML = "";
-
-      if (typeof editIdx === "number" && seriesList[editIdx]) {
-        var item = seriesList[editIdx];
-        document.getElementById("formTitle").textContent = "Series ပြင်ဆင်ရန်";
-        document.getElementById("editIndex").value = String(editIdx);
-        document.getElementById("existingPoster").value = item.poster || "";
-        document.getElementById("titleInput").value = item.title || "";
-        document.getElementById("genreInput").value = item.genre || "Drama";
-        document.getElementById("descInput").value = item.description || "";
-        if (Array.isArray(item.episodes) && item.episodes.length) {
-          for (var i = 0; i < item.episodes.length; i++) {
-            addEpisodeRow(item.episodes[i]);
-          }
-        } else {
-          addEpisodeRow({ ep: "EP 1" });
-        }
-      } else {
-        document.getElementById("formTitle").textContent = "Series အသစ်ထည့်ရန်";
-        document.getElementById("editIndex").value = "";
-        document.getElementById("existingPoster").value = "";
-        addEpisodeRow({ ep: "EP 1" });
-      }
-
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeFormModal() {
-      var modal = document.getElementById("formModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    function compressPoster(file) {
-      return new Promise(function(resolve, reject) {
-        var reader = new FileReader();
-        reader.onload = function(ev) {
-          var img = new Image();
-          img.onload = function() {
-            var canvas = document.createElement("canvas");
-            canvas.width = 540;
-            canvas.height = 960;
-            var ctx = canvas.getContext("2d");
-            ctx.fillStyle = "#000000";
-            ctx.fillRect(0, 0, 540, 960);
-
-            var targetRatio = 540 / 960;
-            var imgRatio = img.width / img.height;
-            var sx = 0;
-            var sy = 0;
-            var sw = img.width;
-            var sh = img.height;
-
-            if (imgRatio > targetRatio) {
-              sw = img.height * targetRatio;
-              sx = (img.width - sw) / 2;
-            } else if (imgRatio < targetRatio) {
-              sh = img.width / targetRatio;
-              sy = (img.height - sh) / 2;
-            }
-
-            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 540, 960);
-            resolve(canvas.toDataURL("image/jpeg", 0.75));
-          };
-          img.onerror = reject;
-          img.src = ev.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    document.getElementById("seriesForm").addEventListener("submit", function(e) {
-      e.preventDefault();
-      var editIdxRaw = document.getElementById("editIndex").value;
-      var title = document.getElementById("titleInput").value.trim();
-      var genre = document.getElementById("genreInput").value.trim() || "Drama";
-      var description = document.getElementById("descInput").value.trim();
-      var fileInput = document.getElementById("posterInput");
-      var poster = document.getElementById("existingPoster").value;
-
-      var rows = document.querySelectorAll("#episodesList > div");
-      var episodes = [];
-      for (var i = 0; i < rows.length; i++) {
-        var epVal = rows[i].querySelector(".ep-label").value.trim() || ("EP " + (i + 1));
-        var titleVal = rows[i].querySelector(".ep-title").value.trim();
-        var urlVal = rows[i].querySelector(".ep-url").value.trim();
-        if (epVal || titleVal || urlVal) {
-          episodes.push({ ep: epVal, title: titleVal, url: urlVal });
-        }
-      }
-
-      function finishSave(finalPoster) {
-        var payload = { title: title, genre: genre, poster: finalPoster, description: description, episodes: episodes };
-        if (editIdxRaw !== "") {
-          seriesList[Number(editIdxRaw)] = payload;
-        } else {
-          seriesList.unshift(payload);
-        }
-        saveData();
-        activeGenre = "All";
-        renderGenres();
-        renderGrid();
-        closeFormModal();
-      }
-
-      if (fileInput.files && fileInput.files[0]) {
-        compressPoster(fileInput.files[0]).then(finishSave).catch(function() { finishSave(poster); });
-      } else {
-        finishSave(poster);
-      }
-    });
-
-    function openDetailModal(index) {
-      currentDetailIndex = index;
-      var item = seriesList[index];
-      if (!item) return;
-
-      document.getElementById("modalTitle").textContent = item.title || "";
-      document.getElementById("modalGenre").textContent = item.genre || "Drama";
-      document.getElementById("modalDesc").textContent = item.description || "";
-
-      var img = document.getElementById("modalPoster");
-      if (item.poster) {
-        img.src = item.poster;
-        img.classList.remove("hidden");
-      } else {
-        img.src = "";
-        img.classList.add("hidden");
-      }
-
-      var epBox = document.getElementById("modalEpisodes");
-      epBox.innerHTML = "";
-      var eps = Array.isArray(item.episodes) ? item.episodes : [];
-      for (var i = 0; i < eps.length; i++) {
-        var epItem = eps[i];
-        var label = (epItem.ep || ("EP " + (i + 1))) + (epItem.title ? (" — " + epItem.title) : "");
-        if (epItem.url) {
-          epBox.innerHTML += '<a href="' + epItem.url + '" target="_blank" rel="noopener" class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl bg-rose-600 text-sm font-medium"><span>' + label + '</span><span>▶</span></a>';
-        } else {
-          epBox.innerHTML += '<div class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl bg-white/5 text-gray-400 text-sm"><span>' + label + '</span><span class="text-xs">Link မရှိသေးပါ</span></div>';
-        }
-      }
-
-      var modal = document.getElementById("detailModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeDetailModal() {
-      var modal = document.getElementById("detailModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-      currentDetailIndex = null;
-    }
-
-    function editCurrentSeries() {
-      if (currentDetailIndex === null) return;
-      var idx = currentDetailIndex;
-      closeDetailModal();
-      open
+<!doctype html>
+<html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b12"><meta name="robots" content="noindex,nofollow">
+<title>JAME — Drama Stories</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090b12;color:#f4f6fb;font-family:system-ui,"Noto Sans Myanmar",sans-serif}
+.wrap{width:min(1100px,92%);margin:auto}header{border-bottom:1px solid #252d3d;background:#090b12;position:sticky;top:0;z-index:5}
+nav{height:70px;display:flex;align-items:center;justify-content:space-between}.logo{font-size:27px;font-weight:950;letter-spacing:2px}.logo i{color:#9dfc4b;font-style:normal}
+nav a{color:#c2cad8;text-decoration:none;font-size:14px}.hero{padding:54px 0 34px}.tag{color:#9dfc4b;font-weight:800;letter-spacing:2px;font-size:12px}
+h1{font-size:clamp(38px,7vw,64px);line-height:1.08;margin:12px 0}h1 span{color:#9dfc4b}.hero p{color:#9ba5b7;line-height:1.8;max-width:650px}
+.toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:25px 0 18px}
+input{background:#121622;border:1px solid #293244;border-radius:11px;padding:13px 15px;color:white;outline:none;width:min(340px,100%);font:inherit}
+.count{color:#9ba5b7;font-size:13px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding-bottom:55px}
+.card{background:#121622;border:1px solid #252d3d;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.poster{height:120px;background:radial-gradient(circle at 80% 10%,#48652e,transparent 35%),linear-gradient(135deg,#202b3c,#111620);display:flex;align-items:end;justify-content:space-between;padding:15px}
+.poster span{color:#9dfc4b;font-size:11px;font-weight:900;letter-spacing:2px}.poster b{font-size:52px;line-height:.9;color:#ffffff20}
+.body{padding:17px;display:flex;flex-direction:column;flex:1}.body small{color:#9dfc4b;font-size:10px;font-weight:850;letter-spacing:1.3px}
+h2{font-size:19px;margin:9px 0}.body p{font-size:13px;color:#a6afbf;line-height:1.7;margin:0 0 17px;flex:1}
+.open{display:inline-block;text-align:center;background:#9dfc4b;color:#10150b;text-decoration:none;font-weight:850;padding:11px 12px;border-radius:9px;font-size:13px}
+.missing{font-size:12px;color:#f2c56b;border:1px dashed #66532c;padding:10px;border-radius:9px;line-height:1.5}
+.empty{display:none;color:#9ba5b7;padding:25px;text-align:center}
+footer{border-top:1px solid #252d3d;color:#8791a3;padding:22px 0;font-size:12px}
+@media(max-width:780px){.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.grid{grid-template-columns:1fr}.poster{height:100px}.hero{padding-top:38px}}
+</style></head><body>
+<header><nav class="wrap"><div class="logo">JAME<i>.</i></div><a href="#stories">DRAMA STORIES ↘</a></nav></header>
+<main class="wrap"><section class="hero"><div class="tag">PRIVATE STORY COLLECTION</div>
+<h1>Welcome to <span>JAME.</span></h1><p>မင်းကြည့်ချင်တဲ့ ဇာတ်လမ်းကို ရွေးပြီး Telegram မှာ သက်ဆိုင်ရာ Post ကို တိုက်ရိုက်ဖွင့်ကြည့်နိုင်ပါပြီ။</p>
+<div class="toolbar" id="stories"><input id="q" type="search" placeholder="ဇာတ်လမ်းအမည် ရှာရန်..."><span class="count" id="count">ဇာတ်လမ်း ၁၃ ခု</span></div></section>
+<section class="grid" id="grid"><article class="card" data-title="နတ်ဘုရားသားတော်" data-cat="cultivation">
+      <div class="poster"><span>JAME STORY</span><b>01</b></div>
+      <div class="body"><small>CULTIVATION</small><h2>နတ်ဘုရားသားတော်</h2><p>ကျင့်ကြံခြင်းပျက်စီးသွားလို့ စွန့်ပစ်ခံလိုက်ရပေမဲ့ နောက်ပိုင်း အတိုင်းအဆမရှိ စွမ်းအားများ ပြန်ပိုင်ဆိုင်လာသောအခါ</p><a class="open" href="https://t.me/c/3963031469/22" target="_blank" rel="noopener">Telegram မှ ကြည့်ရန် ↗</a></div>
+    </article>
+<article class="card" data-title="ဗီလိန် ဧကရာဇ်" data-cat="system / revenge">
+      <div class="poster"><span>JAME STORY</span><b>02</b></div>
+      <div class="body"><small>SYSTEM / REVENGE</small><h2>ဗီလိန် ဧကရာဇ်</h2><p>မင်္ဂလာပွဲဖျက်သိမ်းသွားတဲ့ သူမနဲ့ ရည်းစားဟောင်းကို ကောင်းကောင်းကြီး ပညာပေးမဲ့ ဗီလိန်စနစ်နဲ့ ဧကရာဇ်</p><a class="open" href="https://t.me/c/3963031469/153" target="_blank" rel="noopener">Telegram မှ ကြည့်ရန် ↗</a></div>
+    </article>
+<article class="card" data-title="ကောင်းကင်ကိုးထပ်" data-cat="fantasy">
+      <div class="poster"><span>JAME STORY</span><b>03</b></div>
+      <div class="body"><small>FANTASY</small><h2>ကောင်းကင်ကိုးထပ်</h2><p>ကောင်းကင်ကိုးထပ်ကို စိုးမိုးနှိမ်နင်းခြင်း</p><a class="open" href="https://t.me/c/3963031469/274" target="_blank" rel="noopener">Telegram မှ ကြည့်ရန် ↗</a></div>
+    </article>
+<article class="card" data-title="တာအို ဂိုဏ်းချုပ်" data-cat="cultivation">
+      <div class="poster"><span>JAME STORY</span><b>04</b></div>
+      <div class="body"><small>CULTIVATION</small><h2>တာအို ဂိုဏ်းချုပ်</h2><p>ဂိုဏ်းချုပ်ကြီးရဲ့ ပြန်လည်နိုးထခြင်း</p><a class="open" href="https://t.me/c/3963031469/310" target="_blank" rel="noopener">Telegram မှ ကြည့်ရန် ↗</a></div>
+    </article>
+<article class="card" data-title="အညတရ လုချန် (s1+2)" data-cat="adventure">
+      <div class="poster"><span>JAME STORY</span><b>05</b></div>
+      <div class="body"><small>ADVENTURE</small><h2>အညတရ လုချန် (S1+2)</h2><p>အညတရလူငယ်လေးရဲ့ စကြဝဠာသိမ်းခရီး</p><a class="open" href="https://t.me/c/3963031469/864" target="_blank" rel="noopener">Telegram မှ ကြည့်ရန် ↗</a></div>
+    </article>
+<article class="card" data-title="ငပျင်းဆရာ" data-cat="comedy / cultivation">
+      <div class="poster"><span>JAME STORY</span><b>07</b></div>
+      <div class="body"><small>COMEDY / CULTIVATION</small><h2>ငပျင်းဆရာ</h2><p>လောကီအရေး၊ အခွင့်အရေးနှင့် အဆင့်သတ်မှတ်ချက်များကို မက်မောခြင်းမရှိတဲ့ တာအိုဆရာ</p><a class="open" href="https://t.me/c/3963031469/590" target="_blank" rel="noopener">Telegram မှ ကြည့်ရန် ↗</a></div>
+    </article>
+<article class="card" data-title="လူးထျန်း" data-cat="drama">
+      <div class="poster"><span>JAME STORY</span><b>08</b></div>
+      <div class="body"><small>DRAMA</small><h2>လူးထျန်း</h2><p>ကုမ္ပဏီမှ အလုပ်ထုတ်ခံရပြီးနောက် အိတ်ကပ်ထဲတွင် အကြွေစေ့နှစ်ပြားသာ ပါတော့သည့်အခြေအနေဖြင့် ငါးဖမ်းရွာသို့ ပြန်လာခဲ့ရသူ လူ့ထျန် (Lu Tian)</p><a class="open" href="https://t.me/c/3963031469/612" target="_blank" rel="noopener">Telegram မှ ကြည့်ရန် ↗</a></div>
+    </article>
+<article class="card" data-title="လင်းဖုန်း" data-cat="revenge">
+      <div class="poster"><span>JAME STORY</span><b>09</b></div>
+      <div class="body"><small>REVENGE</small><h2>လင်းဖုန်း</h2><p>ငွေတစ်မျက်နှာပဲ ကြည့်တဲ့ လူတွေကို ပြန်လက်စားချေတဲ့ လင်းဖုန်း</p><a class="open" href="https://t.me/c/3963031469/658" target="_blank" rel="noopener">Telegram မှ ကြည့်ရန် ↗</a></div>
+    </article>
+<article class="card" data-title="ကျန်းချန်" data-cat="system">
+      <div class="poster"><span>JAME STORY</span><b>10</b></div>
+      <div class="body"><small>SYSTEM</small><h2>ကျန်းချန်</h2><p>စနစ်ရဲ့ အကူအညီနဲ့ ဘဝကို အစကနေ အဆုံးထိ ပြန်လုပ်ပစ်မဲ့ ကျန်းချန်</p><a class="open" href="https://t.me/c/3963031469/719" target="_blank" rel="noopener">Telegram မှ ကြည့်ရန် ↗</a></div>
+    </article>
+<article class="card" data-title="ချန်ဟောင်" data-cat="fantasy">
+      <div class="poster"><span>JAME STORY</span><b>11</b></div>
+      <div class="body"><small>FANTASY</small><h2>ချန်ဟောင်</h2><p>အနှိမ်ခံဘဝကနေ သူများရဲ့ စိတ်ခံစားချက်တွေကို ပြောင်းလဲပစ်လိုက်တဲ့ ချန်ဟောင်</p><a class="open" href="https://t.me/c/3963031469/755" target="_blank" rel="noopener">Telegram မှ ကြည့်ရန် ↗</a></div>
+    </article>
+<article class="card" data-title="လင်ရှုန်" data-cat="revenge">
+      <div class="poster"><span>JAME STORY</span><b>12</b></div>
+      <div class="body"><small>REVENGE</small><h2>လင်ရှုန်</h2><p>၁၈ နှစ်လုံး ဆင်းရဲဟန်ဆောင်ခဲ့တဲ့ သခင်လေးရဲ့ ဂလဲ့စား</p><a class="open" href="https://t.me/c/3963031469/705" target="_blank" rel="noopener">Telegram မှ ကြည့်ရန် ↗</a></div>
+    </article>
+<article class="card" data-title="လင်းရွှမ်း" data-cat="system">
+      <div class="poster"><span>JAME STORY</span><b>13</b></div>
+      <div class="body"><small>SYSTEM</small><h2>လင်းရွှမ်း</h2><p>ဘဝပျက်မလို ဖြစ်နေချိန်မှာ “အကန့်အသတ်မဲ့ ရွေးချယ်မှုစနစ်” ပွင့်လာတဲ့ လင်းရွှမ်း</p><a class="open" href="https://t.me/c/3963031469/1050" target="_blank" rel="noopener">Telegram မှ ကြည့်ရန် ↗</a></div>
+    </article></section><div class="empty" id="empty">ရှာဖွေမှုနဲ့ ကိုက်ညီတဲ့ ဇာတ်လမ်း မတွေ့ပါ။</div></main>
+<footer><div class="wrap">© 2026 JAME. All rights reserved.</div></footer>
+<script>
+const q=document.getElementById('q'),cards=[...document.querySelectorAll('.card')],empty=document.getElementById('empty'),count=document.getElementById('count');
+q.addEventListener('input',()=>{let n=0;const s=q.value.trim().toLocaleLowerCase();cards.forEach(c=>{const ok=c.dataset.title.includes(s)||c.innerText.toLocaleLowerCase().includes(s);c.style.display=ok?'':'none';if(ok)n++});empty.style.display=n?'none':'block';count.textContent='ပြသထားသော ဇာတ်လမ်း '+n+' ခု'});
+</script></body></html>

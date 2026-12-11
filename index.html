@@ -88,8 +88,8 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "jame_stream_series_v3";
-    const DEFAULT_SERIES = [
+    var STORAGE_KEY = "jame_stream_series_v4";
+    var DEFAULT_SERIES = [
       {
         title: "နတ်ဘုရားသားတော်",
         genre: "Drama",
@@ -176,9 +176,9 @@
       }
     ];
 
-    let seriesList = [];
-    let activeGenre = "All";
-    let currentDetailIndex = null;
+    var seriesList = [];
+    var activeGenre = "All";
+    var currentDetailIndex = null;
 
     function cloneDefault() {
       return JSON.parse(JSON.stringify(DEFAULT_SERIES));
@@ -186,9 +186,9 @@
 
     function loadData() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        var raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
+          var parsed = JSON.parse(raw);
           seriesList = Array.isArray(parsed) && parsed.length ? parsed : cloneDefault();
         } else {
           seriesList = cloneDefault();
@@ -208,69 +208,78 @@
     }
 
     function renderGenres() {
-      const bar = document.getElementById("genreBar");
-      const set = new Set(["All"]);
-      seriesList.forEach(function(s) {
-        if (s && s.genre) set.add(s.genre);
-      });
+      var bar = document.getElementById("genreBar");
+      var genres = ["All"];
+      for (var i = 0; i < seriesList.length; i++) {
+        var g = seriesList[i] && seriesList[i].genre;
+        if (g && genres.indexOf(g) === -1) genres.push(g);
+      }
       bar.innerHTML = "";
-      set.forEach(function(g) {
-        const btn = document.createElement("button");
-        const active = activeGenre === g;
-        btn.className = active
-          ? "px-3.5 py-1.5 rounded-full text-xs font-medium bg-rose-600 text-white"
-          : "px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/10 text-gray-300";
-        btn.textContent = g;
-        btn.onclick = function() {
-          activeGenre = g;
-          renderGenres();
-          renderGrid();
-        };
-        bar.appendChild(btn);
-      });
+      for (var j = 0; j < genres.length; j++) {
+        (function(genreName) {
+          var btn = document.createElement("button");
+          var active = activeGenre === genreName;
+          btn.className = active
+            ? "px-3.5 py-1.5 rounded-full text-xs font-medium bg-rose-600 text-white"
+            : "px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/10 text-gray-300";
+          btn.textContent = genreName;
+          btn.onclick = function() {
+            activeGenre = genreName;
+            renderGenres();
+            renderGrid();
+          };
+          bar.appendChild(btn);
+        })(genres[j]);
+      }
     }
 
     function renderGrid() {
-      const grid = document.getElementById("seriesGrid");
-      const list = activeGenre === "All"
-        ? seriesList
-        : seriesList.filter(function(s) { return s.genre === activeGenre; });
+      var grid = document.getElementById("seriesGrid");
+      var list = [];
+      for (var i = 0; i < seriesList.length; i++) {
+        if (activeGenre === "All" || seriesList[i].genre === activeGenre) {
+          list.push({ item: seriesList[i], realIndex: i });
+        }
+      }
 
       grid.innerHTML = "";
-      list.forEach(function(item) {
-        const realIndex = seriesList.indexOf(item);
-        const epCount = Array.isArray(item.episodes) ? item.episodes.length : 0;
-        const card = document.createElement("div");
-        card.className = "bg-[#15151d] border border-white/10 rounded-xl overflow-hidden cursor-pointer";
-        card.onclick = function() { openDetailModal(realIndex); };
+      for (var k = 0; k < list.length; k++) {
+        (function(entry) {
+          var item = entry.item;
+          var realIndex = entry.realIndex;
+          var epCount = Array.isArray(item.episodes) ? item.episodes.length : 0;
+          var card = document.createElement("div");
+          card.className = "bg-[#15151d] border border-white/10 rounded-xl overflow-hidden cursor-pointer";
+          card.onclick = function() { openDetailModal(realIndex); };
 
-        const posterHtml = item.poster
-          ? '<img src="' + item.poster + '" alt="" class="w-full h-full object-cover" />'
-          : '<div class="w-full h-full flex items-center justify-center text-xs text-gray-500 px-2 text-center">No Poster</div>';
+          var posterHtml = item.poster
+            ? '<img src="' + item.poster + '" alt="" class="w-full h-full object-cover" />'
+            : '<div class="w-full h-full flex items-center justify-center text-xs text-gray-500 px-2 text-center">No Poster</div>';
 
-        const epBadge = epCount
-          ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300">' + epCount + ' EP</span>'
-          : '';
+          var epBadge = epCount
+            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300">' + epCount + ' EP</span>'
+            : '';
 
-        card.innerHTML =
-          '<div class="aspect-[9/16] bg-black/60 overflow-hidden">' + posterHtml + '</div>' +
-          '<div class="p-2.5">' +
-            '<div class="flex items-center justify-between gap-1">' +
-              '<span class="text-[10px] uppercase text-rose-400 font-semibold">' + (item.genre || "Drama") + '</span>' +
-              epBadge +
-            '</div>' +
-            '<div class="text-sm font-semibold truncate mt-0.5">' + (item.title || "Untitled") + '</div>' +
-          '</div>';
+          card.innerHTML =
+            '<div class="aspect-[9/16] bg-black/60 overflow-hidden">' + posterHtml + '</div>' +
+            '<div class="p-2.5">' +
+              '<div class="flex items-center justify-between gap-1">' +
+                '<span class="text-[10px] uppercase text-rose-400 font-semibold">' + (item.genre || "Drama") + '</span>' +
+                epBadge +
+              '</div>' +
+              '<div class="text-sm font-semibold truncate mt-0.5">' + (item.title || "Untitled") + '</div>' +
+            '</div>';
 
-        grid.appendChild(card);
-      });
+          grid.appendChild(card);
+        })(list[k]);
+      }
     }
 
     function addEpisodeRow(epData) {
-      const data = epData || {};
-      const list = document.getElementById("episodesList");
-      const count = list.children.length + 1;
-      const row = document.createElement("div");
+      var data = epData || {};
+      var list = document.getElementById("episodesList");
+      var count = list.children.length + 1;
+      var row = document.createElement("div");
       row.className = "p-2.5 rounded-xl bg-black/40 border border-white/10 space-y-2";
       row.innerHTML =
         '<div class="flex items-center gap-2">' +
@@ -283,14 +292,14 @@
     }
 
     function openFormModal(editIdx) {
-      const modal = document.getElementById("formModal");
-      const form = document.getElementById("seriesForm");
-      const epList = document.getElementById("episodesList");
+      var modal = document.getElementById("formModal");
+      var form = document.getElementById("seriesForm");
+      var epList = document.getElementById("episodesList");
       form.reset();
       epList.innerHTML = "";
 
       if (typeof editIdx === "number" && seriesList[editIdx]) {
-        const item = seriesList[editIdx];
+        var item = seriesList[editIdx];
         document.getElementById("formTitle").textContent = "Series ပြင်ဆင်ရန်";
         document.getElementById("editIndex").value = String(editIdx);
         document.getElementById("existingPoster").value = item.poster || "";
@@ -298,7 +307,9 @@
         document.getElementById("genreInput").value = item.genre || "Drama";
         document.getElementById("descInput").value = item.description || "";
         if (Array.isArray(item.episodes) && item.episodes.length) {
-          item.episodes.forEach(function(ep) { addEpisodeRow(ep); });
+          for (var i = 0; i < item.episodes.length; i++) {
+            addEpisodeRow(item.episodes[i]);
+          }
         } else {
           addEpisodeRow({ ep: "EP 1" });
         }
@@ -314,30 +325,30 @@
     }
 
     function closeFormModal() {
-      const modal = document.getElementById("formModal");
+      var modal = document.getElementById("formModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
     }
 
     function compressPoster(file) {
       return new Promise(function(resolve, reject) {
-        const reader = new FileReader();
+        var reader = new FileReader();
         reader.onload = function(ev) {
-          const img = new Image();
+          var img = new Image();
           img.onload = function() {
-            const canvas = document.createElement("canvas");
+            var canvas = document.createElement("canvas");
             canvas.width = 540;
             canvas.height = 960;
-            const ctx = canvas.getContext("2d");
+            var ctx = canvas.getContext("2d");
             ctx.fillStyle = "#000000";
             ctx.fillRect(0, 0, 540, 960);
 
-            const targetRatio = 540 / 960;
-            const imgRatio = img.width / img.height;
-            let sx = 0;
-            let sy = 0;
-            let sw = img.width;
-            let sh = img.height;
+            var targetRatio = 540 / 960;
+            var imgRatio = img.width / img.height;
+            var sx = 0;
+            var sy = 0;
+            var sw = img.width;
+            var sh = img.height;
 
             if (imgRatio > targetRatio) {
               sw = img.height * targetRatio;
@@ -360,23 +371,26 @@
 
     document.getElementById("seriesForm").addEventListener("submit", function(e) {
       e.preventDefault();
-      const editIdxRaw = document.getElementById("editIndex").value;
-      const title = document.getElementById("titleInput").value.trim();
-      const genre = document.getElementById("genreInput").value.trim() || "Drama";
-      const description = document.getElementById("descInput").value.trim();
-      const fileInput = document.getElementById("posterInput");
-      let poster = document.getElementById("existingPoster").value;
+      var editIdxRaw = document.getElementById("editIndex").value;
+      var title = document.getElementById("titleInput").value.trim();
+      var genre = document.getElementById("genreInput").value.trim() || "Drama";
+      var description = document.getElementById("descInput").value.trim();
+      var fileInput = document.getElementById("posterInput");
+      var poster = document.getElementById("existingPoster").value;
 
-      const episodes = Array.from(document.querySelectorAll("#episodesList > div")).map(function(row, idx) {
-        return {
-          ep: row.querySelector(".ep-label").value.trim() || ("EP " + (idx + 1)),
-          title: row.querySelector(".ep-title").value.trim(),
-          url: row.querySelector(".ep-url").value.trim()
-        };
-      }).filter(function(ep) { return ep.ep || ep.title || ep.url; });
+      var rows = document.querySelectorAll("#episodesList > div");
+      var episodes = [];
+      for (var i = 0; i < rows.length; i++) {
+        var epVal = rows[i].querySelector(".ep-label").value.trim() || ("EP " + (i + 1));
+        var titleVal = rows[i].querySelector(".ep-title").value.trim();
+        var urlVal = rows[i].querySelector(".ep-url").value.trim();
+        if (epVal || titleVal || urlVal) {
+          episodes.push({ ep: epVal, title: titleVal, url: urlVal });
+        }
+      }
 
       function finishSave(finalPoster) {
-        const payload = { title: title, genre: genre, poster: finalPoster, description: description, episodes: episodes };
+        var payload = { title: title, genre: genre, poster: finalPoster, description: description, episodes: episodes };
         if (editIdxRaw !== "") {
           seriesList[Number(editIdxRaw)] = payload;
         } else {
@@ -398,14 +412,14 @@
 
     function openDetailModal(index) {
       currentDetailIndex = index;
-      const item = seriesList[index];
+      var item = seriesList[index];
       if (!item) return;
 
       document.getElementById("modalTitle").textContent = item.title || "";
       document.getElementById("modalGenre").textContent = item.genre || "Drama";
       document.getElementById("modalDesc").textContent = item.description || "";
 
-      const img = document.getElementById("modalPoster");
+      var img = document.getElementById("modalPoster");
       if (item.poster) {
         img.src = item.poster;
         img.classList.remove("hidden");
@@ -414,25 +428,26 @@
         img.classList.add("hidden");
       }
 
-      const epBox = document.getElementById("modalEpisodes");
+      var epBox = document.getElementById("modalEpisodes");
       epBox.innerHTML = "";
-      const eps = Array.isArray(item.episodes) ? item.episodes : [];
-      eps.forEach(function(epItem, idx) {
-        const label = (epItem.ep || ("EP " + (idx + 1))) + (epItem.title ? (" — " + epItem.title) : "");
+      var eps = Array.isArray(item.episodes) ? item.episodes : [];
+      for (var i = 0; i < eps.length; i++) {
+        var epItem = eps[i];
+        var label = (epItem.ep || ("EP " + (i + 1))) + (epItem.title ? (" — " + epItem.title) : "");
         if (epItem.url) {
           epBox.innerHTML += '<a href="' + epItem.url + '" target="_blank" rel="noopener" class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl bg-rose-600 text-sm font-medium"><span>' + label + '</span><span>▶</span></a>';
         } else {
           epBox.innerHTML += '<div class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl bg-white/5 text-gray-400 text-sm"><span>' + label + '</span><span class="text-xs">Link မရှိသေးပါ</span></div>';
         }
-      });
+      }
 
-      const modal = document.getElementById("detailModal");
+      var modal = document.getElementById("detailModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
     }
 
     function closeDetailModal() {
-      const modal = document.getElementById("detailModal");
+      var modal = document.getElementById("detailModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
       currentDetailIndex = null;
@@ -440,7 +455,7 @@
 
     function editCurrentSeries() {
       if (currentDetailIndex === null) return;
-      const idx = currentDetailIndex;
+      var idx = currentDetailIndex;
       closeDetailModal();
       openFormModal(idx);
     }
